@@ -38,4 +38,4 @@ pnpm install && pnpm dev
 
 ## Credits
 
-Backend, Hedera and SMS integrations: Mohammed Sharaf. Demonstration UI: a teammate.
+Backend, Hedera and SMS integrations: Mohammed Sharaf. Demonstration UI: Siddhant Malik.
