@@ -1,67 +1,41 @@
-# Payload Blank Template
+# Soga
 
-This template comes configured with the bare minimum to get started on anything you need.
+An SMS-driven healthcare record system: patients give and withhold consent by text message, and medical records are anchored on Hedera. Built as an MVP during the University of Zurich *Deep Dive into Blockchain* (DDiB) programme, July 2026.
 
-## Quick start
+**Status:** MVP on Hedera **testnet**. Not formally evaluated. Not for real patient data.
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+## What it does
 
-## Quick Start - local setup
+- **Records.** Doctor reports, medical orders, prescriptions and lab tests are encrypted (AES-256-GCM) by the backend and written to Hedera Consensus Service (HCS) topics. The network sees only ciphertext and hashes.
+- **Consent.** A doctor requests access to a record. The backend generates a one-time code and sends it to the patient by SMS (Twilio). The patient gives the code to the doctor, the doctor enters it, and only then does the backend decrypt and serve the record.
+- **No smartphone app.** Patients interact by SMS only (for example, texting a keyword to receive their Soga ID).
+- **Reminders.** Scheduled jobs send SMS reminders for appointments and medication.
 
-To spin up this template locally, follow these steps:
+## Architecture
 
-### Clone
+- Backend: Payload CMS (Node.js / TypeScript) with MongoDB for off-chain data (patients, facilities, doctors, visits, OTP logs).
+- Ledger: Hedera Consensus Service via `@hashgraph/sdk`. Static topics per patient (reports, orders, prescriptions) and one topic per category of lab test.
+- Messaging: Twilio SMS, with a webhook for incoming messages.
+- Design details: see [`soga.md`](./soga.md).
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+## Known limitations and open questions
 
-### Development
+These follow from the design above and have not been studied yet:
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URL` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
+- Decryption happens on the server with a key the server holds, so access control depends on a trusted backend. What the ledger adds beyond tamper-evidence, and what survives a compromised server, is open.
+- The consent code travels over SMS (neither confidential nor authenticated) and reaches the doctor through the patient. Binding a code to one doctor, one record and one time window needs analysis.
+- An immutable ledger keeps ciphertext forever: a leaked key exposes the whole history, and topic metadata is public. Key management, revocation and deletion are not solved.
+- The SMS flow used a Twilio number in South Africa during the programme, so it is not currently reproducible elsewhere. A simulated SMS gateway for local demos is planned.
 
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
+## Running locally
 
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+See `.env.example` for the required variables (MongoDB, Payload secret, encryption key, Hedera testnet account, Twilio credentials), then:
 
-#### Docker (Optional)
+```bash
+cp .env.example .env
+pnpm install && pnpm dev
+```
 
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
+## Credits
 
-To do so, follow these steps:
-
-- Modify the `MONGODB_URL` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URL` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
-
-## How it works
-
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
-
-### Collections
-
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
-
-- #### Users (Authentication)
-
-  Users are auth-enabled collections that have access to the admin panel.
-
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/main/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
-
-- #### Media
-
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
-
-### Docker
-
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
-
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
-
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
-
-## Questions
-
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+Backend, Hedera and SMS integrations: Mohammed Sharaf. Demonstration UI: a teammate.
